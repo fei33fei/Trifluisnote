@@ -16,6 +16,19 @@ import { setTimeout as sleep } from 'node:timers/promises'
 const PORT = process.argv[2] ?? '9222'
 const BASE = `http://127.0.0.1:${PORT}`
 
+// 让页面「以为」自己是前台窗口：
+// 窗口被遮挡时 Chromium 会把页面标记成 document.hidden，
+// requestAnimationFrame 跟着停摆 —— 源码模式靠 rAF 聚焦 textarea，
+// 停摆就聚焦不到，脚本会误判成「源码模式打不进字」。
+// 开了焦点模拟，这套脚本在后台也能跑。
+async function enableFocusEmulation(send) {
+  try {
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  } catch {
+    /* 老版本 Chromium 没有这个命令，忽略 */
+  }
+}
+
 async function findPage() {
   for (let i = 0; i < 60; i++) {
     try {
@@ -53,6 +66,9 @@ function send(method, params = {}) {
   ws.send(JSON.stringify({ id, method, params }))
   return new Promise((resolve, reject) => pending.set(id, { resolve, reject }))
 }
+
+// 页面在后台时 rAF 停摆，源码模式的 textarea 聚焦不到 —— 打开焦点模拟
+await enableFocusEmulation(send)
 
 async function evaluate(expression) {
   const r = await send('Runtime.evaluate', {
@@ -170,11 +186,11 @@ async function caretProbe(x, y, label) {
     }
   })()`)
   const editable = sel.active === 'true'
-  const before = await evaluate(`document.querySelector('.ProseMirror')?.innerText ?? ''`)
+  const before = await evaluate(`document.querySelector('.tfn-editor-pane:not(.is-hidden) .ProseMirror')?.innerText ?? ''`)
   await typeText('Z')
-  const after = await evaluate(`document.querySelector('.ProseMirror')?.innerText ?? ''`)
+  const after = await evaluate(`document.querySelector('.tfn-editor-pane:not(.is-hidden) .ProseMirror')?.innerText ?? ''`)
   const tail = await evaluate(`(() => {
-  const pm = document.querySelector('.ProseMirror')
+  const pm = document.querySelector('.tfn-editor-pane:not(.is-hidden) .ProseMirror')
   const kids = pm.children
   const last = kids[kids.length - 1]
   return { tag: last.tagName, html: last.outerHTML.slice(0, 120) }
@@ -190,17 +206,28 @@ async function caretProbe(x, y, label) {
   // 也进撤销栈，按 Ctrl+Z 会把 trailing 段落一起撤掉，污染后续用例。
 }
 
+// 左侧留白：v0.3 起正文左右只留 16px，
+// 点击点必须落在这条留白里（正文左边缘与编辑区左边缘的中点），
+// 不能再按老布局往左点 90px —— 那个位置已经在窗口外面了。
 const margin = await evaluate(`(() => {
-  const ed = document.querySelector('.tfn-editor')
-  const r = ed.getBoundingClientRect()
-  return { left: r.left, top: r.top, width: r.width }
+  const ed = document.querySelector('.tfn-editor-pane:not(.is-hidden) .tfn-editor')
+  const pm = document.querySelector('.tfn-editor-pane:not(.is-hidden) .ProseMirror')
+  const p = pm.querySelector('p') ?? pm.children[0]
+  const pr = p.getBoundingClientRect()
+  const er = ed.getBoundingClientRect()
+  return {
+    x: Math.round((pr.left + er.left) / 2),
+    y: Math.round(pr.top + 5),
+    left: er.left,
+    textLeft: pr.left,
+  }
 })()`)
-await caretProbe(margin.left - 90, margin.top + 30, '正文左侧留白')
+await caretProbe(margin.x, margin.y, '正文左侧留白')
 
 const below = await evaluate(`(() => {
   const host = document.querySelector('.tfn-editor-host')
   host.scrollTop = host.scrollHeight
-  const pm = document.querySelector('.ProseMirror')
+  const pm = document.querySelector('.tfn-editor-pane:not(.is-hidden) .ProseMirror')
   const kids = pm.children
   const last = kids[kids.length - 1]
   const r = (last ?? pm).getBoundingClientRect()
@@ -257,7 +284,7 @@ const backBtn = await modeBtnPos() // 按钮文案变了，位置要重新取
 await click(backBtn.x, backBtn.y) // 切回所见即所得
 await sleep(500)
 
-const roundTrip = await evaluate(`document.querySelector('.ProseMirror')?.innerText ?? ''`)
+const roundTrip = await evaluate(`document.querySelector('.tfn-editor-pane:not(.is-hidden) .ProseMirror')?.innerText ?? ''`)
 check(
   '源码模式打的行切回所见即所得仍在',
   roundTrip.includes('一行测试'),
@@ -266,7 +293,7 @@ check(
 
 // 这一行的正下方点击 → 应当能接着输入
 const oneLine = await evaluate(`(() => {
-  const pm = document.querySelector('.ProseMirror')
+  const pm = document.querySelector('.tfn-editor-pane:not(.is-hidden) .ProseMirror')
   const p = pm.querySelector('p') ?? pm.children[0]
   const r = p.getBoundingClientRect()
   return { x: Math.round(r.x + 10), y: Math.round(r.bottom + 20) }

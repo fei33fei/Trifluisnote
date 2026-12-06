@@ -546,7 +546,7 @@ node tools\cdp-open-test.mjs        # 8 项：正文正确 / BOM 不残留 / GBK
 
 ```powershell
 # 启动带调试端口的实例后：
-node tools\verify-fixes.mjs 9222     # 7 项：查找栏开合 / 工具栏行高 / 留白点击落光标
+node tools\verify-fixes.mjs 9222     # 9 项：查找栏开合 / 标题栏单行与行高 / 留白点击落光标 / 源码模式往返
 ```
 
 导出链路的端到端验证（HTML + PDF 落盘）：
@@ -565,13 +565,14 @@ electron.exe tools\shot-export.cjs <html> <png>                    # 截图复�
 ### 本次发布（v0.3.0）的验证结果
 
 `npm run typecheck` 与 `npm run build` 都通过之后，基于构建产物把上面全部脚本跑了一遍，
-合计 **155 项断言全部通过**：
+合计 **164 项断言全部通过**：
 
 | 脚本 | 结果 | 覆盖 |
 |---|---|---|
 | `verify-ui` | 40/40 | 标题栏 + 标签栏合并、菜单栏、正文 16px 留白、640 / 1000 / 1600 / 最大化四档宽度 |
 | `verify-layout` | 12/12 | 正文自适应宽度、代码块与表格自己横向滚动、长链接词内断开、源码模式留白 |
 | `verify-open` | 6/6 | 带文件启动、运行中再开一个 `.md` 开新标签页 |
+| `verify-fixes` | 9/9 | 查找栏开合 / 标题栏单行与 36px 行高 / 留白点击落光标 / 源码模式往返 |
 | `cdp-v02-test` | 32/32 | 标签页 / 数学公式 / 公式编辑 / 图片落盘 / 自动保存 |
 | `cdp-regression` | 15/15 | 打开 → 勾选 → 不自激 → 磁盘内容与编辑器一致 |
 | `cdp-save-test` | 10/10 | 勾选 → Ctrl+S → 磁盘写回正确 |
@@ -581,9 +582,10 @@ electron.exe tools\shot-export.cjs <html> <png>                    # 截图复�
 | `test-embed` | 17/17 | 图片路径 / 内嵌 / 迁移的纯逻辑单测 |
 | `test-first-run` | 4/4 | 首启标记 |
 
-> ⚠️ `verify-fixes.mjs` 用的是**真实鼠标 / 键盘**事件，窗口必须在前台可见才能跑：
-> 窗口被完全遮挡时 Chromium 会把页面标记成 `document.hidden`，
-> 定时器一起被节流，脚本会误判成「点不动 / 打不进字」。
+> `verify-fixes.mjs` 用的是**真实鼠标 / 键盘**事件。窗口被遮挡时 Chromium 会把页面
+> 标记成 `document.hidden`，`requestAnimationFrame` 跟着停摆 —— 源码模式靠 rAF 聚焦
+> textarea，停摆就聚焦不到，脚本会误判成「源码模式打不进字」。
+> 脚本里开了 `Emulation.setFocusEmulationEnabled`，所以在后台也能跑。
 
 ## 技术选型
 
