@@ -130,6 +130,15 @@ const CONTENT_CSS = `
   font-size: 16px;
   line-height: 1.75;
   word-wrap: break-word;
+  /*
+   * pre-wrap：编辑器里看到的必须和源文件一致 ——
+   * 连续空格、行尾空格都要留住。
+   *
+   * Milkdown 没有把 ProseMirror 的基础样式带进来
+   * （基础样式里就是这条 white-space: pre-wrap），这里自己补上。
+   * 换行完全由容器宽度决定，不插入任何硬换行符。
+   */
+  white-space: pre-wrap;
 }
 .tfn-doc ::selection { background: var(--tfn-select); }
 .tfn-doc h1, .tfn-doc h2, .tfn-doc h3,
@@ -145,7 +154,12 @@ const CONTENT_CSS = `
 .tfn-doc h5 { font-size: 0.875em; }
 .tfn-doc h6 { font-size: 0.85em; color: var(--tfn-muted); }
 .tfn-doc p { margin: 0.9em 0; }
-.tfn-doc a { color: var(--tfn-accent); text-decoration: none; }
+.tfn-doc a {
+  color: var(--tfn-accent);
+  text-decoration: none;
+  /* 超长链接在词内断开，不把正文宽度撑破 */
+  overflow-wrap: anywhere;
+}
 .tfn-doc a:hover { text-decoration: underline; }
 .tfn-doc ul, .tfn-doc ol { margin: 0.8em 0; padding-left: 1.8em; }
 .tfn-doc li { margin: 0.3em 0; }
@@ -157,13 +171,19 @@ const CONTENT_CSS = `
   border-left: 0.25em solid var(--tfn-quote-bar);
 }
 .tfn-doc hr { height: 1px; margin: 1.6em 0; border: 0; background: var(--tfn-border); }
-.tfn-doc img { max-width: 100%; border-radius: 4px; }
+.tfn-doc img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
 .tfn-doc code {
   font-family: var(--tfn-font-mono);
   font-size: 0.875em;
   padding: 0.2em 0.4em;
   border-radius: 4px;
   background: var(--tfn-code-bg);
+  /* 行内代码允许折行（不破坏代码块的结构） */
+  overflow-wrap: break-word;
 }
 .tfn-doc pre {
   margin: 1em 0;

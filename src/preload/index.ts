@@ -34,6 +34,12 @@ const api: TrifluisnoteApi = {
     ipcRenderer.invoke('export:html', payload, suggestedName),
   exportPdf: (payload: ExportPayload, suggestedName: string) =>
     ipcRenderer.invoke('export:pdf', payload, suggestedName),
+  setTitleBarOverlay: (symbolColor: string) =>
+    ipcRenderer.invoke('window:titleBarOverlay', symbolColor),
+  getMenuSpec: () => ipcRenderer.invoke('menu:spec'),
+  sendMenuCommand: (command: string) => ipcRenderer.invoke('menu:command', command),
+  readClipboardText: () => ipcRenderer.invoke('clipboard:readText'),
+  writeClipboardText: (text: string) => ipcRenderer.invoke('clipboard:writeText', text),
   listThemes: () => ipcRenderer.invoke('theme:list'),
   onAutosave: (cb: (event: AutosaveEvent) => void) => {
     const handler = (_event: unknown, payload: AutosaveEvent) => cb(payload)

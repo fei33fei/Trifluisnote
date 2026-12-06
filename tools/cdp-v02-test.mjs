@@ -242,8 +242,8 @@ check('图片落到文档旁边的 assets/', existsSync(pasted), pasted)
 
 // 用工具栏按钮切源码模式（Ctrl+/ 是原生菜单快捷键，合成 keydown 触发不了）
 await evaluate(`(() => {
-  const btn = [...document.querySelectorAll('.tfn-toolbar button')].find(b => b.textContent.trim() === '源码模式')
-  if (btn) btn.click()
+  const btn = document.querySelector('.tfn-statusbar__mode')
+  if (btn && !document.querySelector('.tfn-source')) btn.click()
   return true
 })()`)
 await sleep(1200)
@@ -273,7 +273,7 @@ await evaluate(`(() => {
 await sleep(1200)
 
 const dirtyProbe = await evaluate(
-  `(document.querySelector('.tfn-toolbar__title')?.textContent ?? '').includes('•')`,
+  `Boolean(document.querySelector('.tfn-tab.is-active .tfn-tab__dot'))`,
 )
 check('改动后标记为已修改', dirtyProbe === true)
 
@@ -285,7 +285,7 @@ const onDisk = readFileSync(mdFile, 'utf8')
 check('自动保存把内容写回磁盘', onDisk.includes(marker), onDisk.includes(marker) ? '磁盘已更新' : '磁盘未更新')
 
 const afterSave = await evaluate(`(() => ({
-  dirty: (document.querySelector('.tfn-toolbar__title')?.textContent ?? '').includes('•'),
+  dirty: Boolean(document.querySelector('.tfn-tab.is-active .tfn-tab__dot')),
   status: document.querySelector('.tfn-statusbar')?.innerText ?? '',
 }))()`)
 check('自动保存后清除已修改标记', afterSave.dirty === false)

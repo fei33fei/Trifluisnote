@@ -112,6 +112,28 @@ export interface ExportResult {
   canceled?: boolean
 }
 
+/**
+ * 菜单项描述（主进程和渲染层共用）。
+ *
+ * 自绘标题栏之后 Windows 上没有系统菜单栏，菜单由渲染层自己画，
+ * 两边共用同一份结构 —— 功能和快捷键不会因为换实现而少掉。
+ */
+export interface MenuEntry {
+  /** 命令名，渲染层按这个执行动作 */
+  id: string
+  label?: string
+  /** 快捷键，写法同 Electron accelerator */
+  accelerator?: string
+  type?: 'item' | 'separator' | 'checkbox'
+  checked?: boolean
+}
+
+/** 一个顶级菜单（文件 / 编辑 / …）及其菜单项。 */
+export interface MenuSpec {
+  label: string
+  items: MenuEntry[]
+}
+
 /** 预加载脚本通过 contextBridge 暴露给渲染进程的 API。 */
 export interface TrifluisnoteApi {
   /** 打开文件对话框并读取内容 */
@@ -150,6 +172,16 @@ export interface TrifluisnoteApi {
   exportHtml(payload: ExportPayload, suggestedName: string): Promise<ExportResult>
   /** 导出为 PDF（主进程用 Chromium printToPDF 渲染） */
   exportPdf(payload: ExportPayload, suggestedName: string): Promise<ExportResult>
+  /** 设置自绘标题栏上系统窗口控制按钮的配色（深色主题需要浅色图标） */
+  setTitleBarOverlay(symbolColor: string): Promise<void>
+  /** 取菜单结构：渲染层据此画菜单栏 */
+  getMenuSpec(): Promise<{ menus: MenuSpec[]; inApp: boolean }>
+  /** 触发一个菜单命令（自绘菜单栏走这条通道） */
+  sendMenuCommand(command: string): Promise<void>
+  /** 读剪贴板文本（粘贴用） */
+  readClipboardText(): Promise<string>
+  /** 写剪贴板（复制 / 剪切用） */
+  writeClipboardText(text: string): Promise<void>
   /** 列出可用主题 */
   listThemes(): Promise<{ id: string; name: string; dark: boolean }[]>
   /** 监听主进程推送的自动保存事件 */

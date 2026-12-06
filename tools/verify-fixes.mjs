@@ -97,34 +97,32 @@ function check(name, ok, detail) {
   console.log(`${ok ? '[✓]' : '[✗]'} ${name}${detail ? ` — ${detail}` : ''}`)
 }
 
-/* ---------- 1. 查找按钮开合 ---------- */
+/* ---------- 1. 查找栏开合 ---------- */
 
-const findBtn = await evaluate(`(() => {
-  const btn = [...document.querySelectorAll('.tfn-toolbar .tfn-btn')]
-    .find((b) => b.textContent.trim() === '查找')
-  if (!btn) return null
-  const r = btn.getBoundingClientRect()
-  return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+// 「查找」按钮随重复功能栏一起删掉了，入口是「编辑」菜单的 Ctrl+F。
+// 渲染层自己监听这个快捷键，合成 keydown 就能触发。
+await evaluate(
+  `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true }))`,
+)
+await sleep(300)
+const findOpen = await evaluate(`!!document.querySelector('.tfn-findbar')`)
+await evaluate(`(() => {
+  const btn = [...document.querySelectorAll('.tfn-findbar__btn')].find((b) => b.textContent.trim() === '×')
+  if (btn) btn.click()
+  return true
 })()`)
+await sleep(300)
+const findClosed = await evaluate(`!!document.querySelector('.tfn-findbar')`)
+check(
+  '查找栏：Ctrl+F 展开，关掉按钮收起',
+  findOpen === true && findClosed === false,
+  `Ctrl+F 后=${findOpen}，关闭后=${findClosed}`,
+)
 
-if (!findBtn) {
-  check('查找按钮存在', false, '工具栏里没找到「查找」按钮')
-} else {
-  await click(findBtn.x, findBtn.y)
-  const afterFirst = await evaluate(`!!document.querySelector('.tfn-findbar')`)
-  await click(findBtn.x, findBtn.y)
-  const afterSecond = await evaluate(`!!document.querySelector('.tfn-findbar')`)
-  check(
-    '查找按钮：点一下展开，再点一下收起',
-    afterFirst === true && afterSecond === false,
-    `第一次点击=${afterFirst}，第二次点击=${afterSecond}`,
-  )
-}
-
-/* ---------- 2. 工具栏单行 + 高度 ---------- */
+/* ---------- 2. 标题栏：图标 + 标签页合并成一行 ---------- */
 
 const layout = await evaluate(`(() => {
-  const tb = document.querySelector('.tfn-toolbar')
+  const tb = document.querySelector('.tfn-titlebar')
   const r = tb.getBoundingClientRect()
   return {
     height: r.height,
@@ -132,18 +130,31 @@ const layout = await evaluate(`(() => {
     scrollWidth: tb.scrollWidth,
     clientWidth: tb.clientWidth,
     wrapped: tb.scrollWidth > tb.clientWidth + 1,
+    hasIcon: !!document.querySelector('.tfn-titlebar__icon'),
+    hasTabbar: !!document.querySelector('.tfn-titlebar .tfn-tabbar'),
+    strayToolbar: !!document.querySelector('.tfn-toolbar'),
   }
 })()`)
 
 check(
-  '工具栏只占一行（不换行）',
+  '重复功能栏（第三行）已删除',
+  layout.strayToolbar === false,
+  `页面上还有 .tfn-toolbar=${layout.strayToolbar}`,
+)
+check(
+  '标题栏只占一行（不换行）',
   layout.rows === 1 && !layout.wrapped,
   `行数=${layout.rows}，内容宽=${layout.scrollWidth}，可视宽=${layout.clientWidth}`,
 )
 check(
-  '工具栏行高 = 26px（与原生菜单栏一致）',
-  Math.abs(layout.height - 26) <= 1,
+  '标题栏行高 = 36px（与系统窗口按钮一致）',
+  Math.abs(layout.height - 36) <= 1,
   `实际 ${layout.height}px`,
+)
+check(
+  '标题栏里同时有应用图标和标签栏',
+  layout.hasIcon && layout.hasTabbar,
+  `图标=${layout.hasIcon}，标签栏=${layout.hasTabbar}`,
 )
 
 /* ---------- 3. 所见即所得：留白点击能落光标、能打字 ---------- */
@@ -222,22 +233,28 @@ await send('Input.dispatchKeyEvent', {
 await sleep(600)
 
 // 切到源码模式，打一行
-const srcBtn = await evaluate(`(() => {
-  // 上一次跑完可能停在源码模式，先统一回到所见即所得
-  const back = [...document.querySelectorAll('.tfn-toolbar .tfn-btn')]
-    .find((b) => b.textContent.trim() === '所见即所得')
-  if (back) back.click()
+// 模式切换的入口现在是状态栏里的模式指示（和「编辑」菜单是同一套动作）。
+const modeBtnPos = async () =>
+  evaluate(`(() => {
+    const btn = document.querySelector('.tfn-statusbar__mode')
+    if (!btn) return null
+    const r = btn.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  })()`)
 
-  const btn = [...document.querySelectorAll('.tfn-toolbar .tfn-btn')]
-    .find((b) => b.textContent.trim() === '源码模式')
-  if (!btn) return null
-  const r = btn.getBoundingClientRect()
-  return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+// 上一次跑完可能停在源码模式，先统一回到所见即所得
+await evaluate(`(() => {
+  const btn = document.querySelector('.tfn-statusbar__mode')
+  if (btn && document.querySelector('.tfn-source')) btn.click()
+  return true
 })()`)
 await sleep(300)
-await click(srcBtn.x, srcBtn.y)
+const srcBtn = await modeBtnPos()
+await click(srcBtn.x, srcBtn.y) // → 源码模式
+await sleep(300)
 await typeText('一行测试')
-await click(srcBtn.x, srcBtn.y) // 切回所见即所得
+const backBtn = await modeBtnPos() // 按钮文案变了，位置要重新取
+await click(backBtn.x, backBtn.y) // 切回所见即所得
 await sleep(500)
 
 const roundTrip = await evaluate(`document.querySelector('.ProseMirror')?.innerText ?? ''`)

@@ -3,6 +3,7 @@ import { EditorPane, type EditorApi, type ViewMode } from './EditorPane'
 import { OutlinePanel } from './OutlinePanel'
 import { FindBar } from './FindBar'
 import { TabBar } from './TabBar'
+import { MenuBar } from './MenuBar'
 import { MathDialog } from './MathDialog'
 import { DEFAULT_THEME, THEMES } from '../shared/theme-css'
 import { encodingLabel } from '../shared/encoding'
@@ -10,10 +11,40 @@ import { basename, dirname } from '../shared/path'
 import { hashString } from '../shared/hash'
 import { createImageUploader, resolveImageSrc } from '../core/image'
 import { KATEX_CSS } from './katex-css'
-import type { RecoveryItem, TabState } from '../shared/types'
+import type { MenuSpec, RecoveryItem, TabState } from '../shared/types'
 import type { OutlineItem } from '../core/outline'
 import type { FindMatch } from '../core/editor'
 import type { MathNodeRef } from '../core/math'
+
+/**
+ * 应用图标（标题栏最左侧）。
+ *
+ * 内联 SVG，不依赖外部资源：打包后图标文件在 asar 外面，
+ * 渲染层拿不到稳定的相对路径。
+ */
+function AppIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="15" height="15" rx="3.5" fill="var(--tfn-accent)" />
+      <path
+        d="M3.4 11.2V5.2h1.4l1.8 3 1.8-3h1.4v6"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M11.4 9.2v3m0 0 1.1-1.3m-1.1 1.3-1.1-1.3"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.15"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
 
 /** 一个标签页（窗口内的一个文档）。 */
 interface TabModel extends TabState {
@@ -44,6 +75,8 @@ export function App() {
   const [recovery, setRecovery] = useState<RecoveryItem[]>([])
   const [mathEdit, setMathEdit] = useState<MathNodeRef | null>(null)
   const [autoSave, setAutoSave] = useState(true)
+  /** 菜单结构（自绘菜单栏用；macOS 有原生菜单栏时为 null） */
+  const [menuSpec, setMenuSpec] = useState<{ menus: MenuSpec[]; inApp: boolean } | null>(null)
 
   /** 每个标签页的编辑器接口。 */
   const apisRef = useRef(new Map<string, EditorApi>())
@@ -360,11 +393,12 @@ export function App() {
 
   /* ---------- 查找替换 ---------- */
 
-  const toggleFind = useCallback(() => {
-    setFindOpen((v) => !v)
-  }, [])
-
-  const openFind = useCallback(() => {
+  /**
+   * 打开查找栏。
+   *
+   * 重复功能栏删掉之后，「查找」按钮的入口只剩「编辑」菜单的 Ctrl+F，
+   * 这里的 openFind 就是那个入口的实现。
+   */  const openFind = useCallback(() => {
     setFindOpen(true)
   }, [])
 
@@ -426,6 +460,53 @@ export function App() {
     [selectTab],
   )
 
+  /* ---------- 菜单 ---------- */
+
+  /**
+   * 取菜单结构。
+   *
+   * Windows / Linux 走自绘标题栏，系统菜单栏是没有的，
+   * 菜单得由渲染层画 —— 这里向主进程要结构。
+   */
+  useEffect(() => {
+    void window.tfn
+      .getMenuSpec()
+      .then((spec) => setMenuSpec(spec))
+      .catch(() => undefined)
+  }, [])
+
+  /** 切换到下一个主题。 */
+  const cycleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const idx = THEMES.findIndex((t) => t.id === prev)
+      return THEMES[(idx + 1) % THEMES.length].id
+    })
+  }, [])
+
+  /**
+   * 复制 / 剪切 / 粘贴 / 全选。
+   *
+   * 走编辑器自己的选区 + 主进程的系统剪贴板。
+   * 网页里的 execCommand('copy'/'insertText') 在 Electron 里既依赖焦点，
+   * 又会被 ProseMirror 的选区同步打乱，实测复制拿不到内容。
+   */
+  const copySelection = useCallback(async (cut: boolean) => {
+    const api = apisRef.current.get(activeRef.current)
+    if (!api) return
+    const text = api.getSelectedText()
+    if (!text) return
+    await window.tfn.writeClipboardText(text)
+    if (cut) api.deleteSelection()
+  }, [])
+
+  const pasteFromClipboard = useCallback(async () => {
+    const api = apisRef.current.get(activeRef.current)
+    if (!api) return
+    const text = await window.tfn.readClipboardText()
+    if (!text) return
+    api.insertText(text)
+  }, [])
+
   /* ---------- 菜单命令 ---------- */
 
   useEffect(() => {
@@ -479,6 +560,18 @@ export function App() {
         case 'edit.redo':
           apisRef.current.get(activeRef.current)?.redo()
           break
+        case 'edit.cut':
+          void copySelection(true)
+          break
+        case 'edit.copy':
+          void copySelection(false)
+          break
+        case 'edit.paste':
+          void pasteFromClipboard()
+          break
+        case 'edit.selectAll':
+          apisRef.current.get(activeRef.current)?.selectAll()
+          break
         case 'edit.find':
           openFind()
           break
@@ -494,11 +587,9 @@ export function App() {
         case 'view.toggleOutline':
           setOutlineOpen((v) => !v)
           break
-        case 'view.cycleTheme': {
-          const idx = THEMES.findIndex((t) => t.id === theme)
-          setTheme(THEMES[(idx + 1) % THEMES.length].id)
+        case 'view.cycleTheme':
+          cycleTheme()
           break
-        }
         default:
           break
       }
@@ -508,12 +599,14 @@ export function App() {
     closeTab,
     createTab,
     cycleTab,
+    cycleTheme,
     handleExportHtml,
     handleExportPdf,
     openFile,
     openFind,
+    copySelection,
+    pasteFromClipboard,
     saveTab,
-    theme,
   ])
 
   /* ---------- 拖放打开 ---------- */
@@ -544,6 +637,17 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+  }, [theme])
+
+  /*
+   * 主题切换后同步标题栏按钮的配色。
+   *
+   * 最小化/最大化/关闭这三个按钮是系统画在内容区右上角的，
+   * 底色透明、图标颜色固定 —— 深色主题下不改的话按钮会看不见。
+   */
+  useEffect(() => {
+    const dark = THEMES.find((t) => t.id === theme)?.dark ?? false
+    void window.tfn.setTitleBarOverlay(dark ? '#c9d1d9' : '#59636e')
   }, [theme])
 
   useEffect(() => {
@@ -583,33 +687,100 @@ export function App() {
   /* ---------- 快捷键（窗口内） ---------- */
 
   useEffect(() => {
+    // 有原生菜单栏的平台（macOS）由系统处理快捷键，
+    // 这里再处理一遍就会触发两次。
+    if (!menuSpec?.inApp) return
     const onKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey
       if (!mod) return
-      if (e.key === 's') {
-        e.preventDefault()
-        if (e.shiftKey) void saveTab(activeRef.current, true)
-        else void saveTab(activeRef.current)
-      } else if (e.key === 'o') {
-        e.preventDefault()
-        void openFile()
-      } else if (e.key === 'f') {
-        e.preventDefault()
-        openFind()
-      } else if (e.key === 't' && !e.shiftKey) {
-        e.preventDefault()
-        createTab()
-      } else if (e.key === 'w') {
-        e.preventDefault()
-        void closeTab(activeRef.current)
-      } else if (e.key === 'Tab') {
-        e.preventDefault()
-        cycleTab(e.shiftKey ? -1 : 1)
+      const key = e.key.toLowerCase()
+      // 带 Alt / Shift 的组合键先判，免得和单键快捷键撞车
+      if (e.altKey) {
+        if (key === 'n') {
+          e.preventDefault()
+          createTab()
+        }
+        return
+      }
+      if (e.shiftKey) {
+        switch (key) {
+          case 's':
+            e.preventDefault()
+            void saveTab(activeRef.current, true)
+            return
+          case 'w':
+            e.preventDefault()
+            void window.tfn.sendMenuCommand('file.closeWindow')
+            return
+          case 'o':
+            e.preventDefault()
+            setOutlineOpen((v) => !v)
+            return
+          case 't':
+            e.preventDefault()
+            cycleTheme()
+            return
+          case 'tab':
+            e.preventDefault()
+            cycleTab(-1)
+            return
+          default:
+            return
+        }
+      }
+      switch (key) {
+        case 's':
+          e.preventDefault()
+          void saveTab(activeRef.current)
+          return
+        case 'o':
+          e.preventDefault()
+          void openFile()
+          return
+        case 'f':
+          e.preventDefault()
+          openFind()
+          return
+        case 't':
+          e.preventDefault()
+          createTab()
+          return
+        case 'w':
+          e.preventDefault()
+          void closeTab(activeRef.current)
+          return
+        case 'n':
+          e.preventDefault()
+          void window.tfn.newWindow()
+          return
+        case 'q':
+          e.preventDefault()
+          void window.tfn.sendMenuCommand('app.quit')
+          return
+        case '/':
+          e.preventDefault()
+          setMode((m) => (m === 'source' ? 'wysiwyg' : 'source'))
+          return
+        case 'tab':
+          e.preventDefault()
+          cycleTab(1)
+          return
+        default:
+          return
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [closeTab, createTab, cycleTab, openFile, openFind, saveTab])
+  }, [
+    closeTab,
+    createTab,
+    cycleTab,
+    cycleTheme,
+    menuSpec,
+    openFile,
+    openFind,
+    saveTab,
+  ])
 
   /* ---------- 窗口失焦：赶紧落盘 ---------- */
 
@@ -716,70 +887,51 @@ export function App() {
 
   return (
     <div className="tfn-app">
-      <header className="tfn-toolbar">
-        <button className="tfn-btn tfn-btn--primary" onClick={() => void openFile()}>
-          打开
-        </button>
-        <button
-          className="tfn-btn"
-          onClick={() => void saveTab(activeId)}
-          disabled={!activeTab?.dirty && !!activeTab?.filePath}
-        >
-          保存
-        </button>
-        <button className="tfn-btn" onClick={() => void saveTab(activeId, true)}>
-          另存为
-        </button>
-        <button className="tfn-btn" onClick={() => createTab()}>
-          新建标签页
-        </button>
-        <button className="tfn-btn" onClick={() => void window.tfn.newWindow()}>
-          新窗口
-        </button>
-        <span className="tfn-toolbar__sep" />
-        <button className="tfn-btn" onClick={() => void handleExportHtml()}>
-          导出 HTML
-        </button>
-        <button className="tfn-btn" onClick={() => void handleExportPdf()}>
-          导出 PDF
-        </button>
-        <span className="tfn-toolbar__sep" />
-        <button className="tfn-btn" onClick={() => setMode((m) => (m === 'source' ? 'wysiwyg' : 'source'))}>
-          {mode === 'source' ? '所见即所得' : '源码模式'}
-        </button>
-        <button
-          className="tfn-btn"
-          onClick={toggleFind}
-          title="查找 (Ctrl+F)"
-          aria-expanded={findOpen}
-        >
-          查找
-        </button>
-        <select
-          className="tfn-select"
-          value={theme}
-          onChange={(e) => setTheme(e.target.value)}
-          title="主题"
-        >
-          {themeOptions.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-        <span className="tfn-toolbar__title">
-          {activeTab?.title ?? ''}
-          {activeTab?.dirty ? ' •' : ''}
+      {
+        /*
+         * 标题栏与标签栏合并成一行（VS Code / 浏览器的做法）。
+         *
+         * 整条带子是窗口拖动区 —— 原生标题栏已经隐藏，
+         * 没有这块区域就没法拖动窗口；标签页和按钮标成 no-drag，
+         * 命中测试和拖动手势互不干扰。
+         */
+      }
+      <header className="tfn-titlebar">
+        <span className="tfn-titlebar__icon" aria-hidden="true">
+          <AppIcon />
         </span>
+        {/*
+         * 大纲开关放进标题栏。
+         *
+         * 之前它在正文左侧占一条 30px 宽的固定竖条（外加 10px 外边距），
+         * 正文左边因此固定空出 40px —— 最大化时左侧留白达到 56px，
+         * 超出了「正文左右留白不超过 0.5cm」的要求。
+         * 搬进标题栏后正文左边只剩 16px 内边距，功能一个不少。
+         */}
+        <button
+          className="tfn-outline-toggle"
+          onClick={() => setOutlineOpen((v) => !v)}
+          title={outlineOpen ? '收起大纲' : '显示大纲'}
+          aria-label={outlineOpen ? '收起大纲' : '显示大纲'}
+        >
+          ☰
+        </button>
+        <TabBar
+          tabs={tabs.map((t) => ({ id: t.id, title: t.title, dirty: t.dirty }))}
+          activeId={activeId}
+          onSelect={(id) => selectTab(id)}
+          onClose={(id) => void closeTab(id)}
+          onNew={() => createTab()}
+        />
       </header>
 
-      <TabBar
-        tabs={tabs.map((t) => ({ id: t.id, title: t.title, dirty: t.dirty }))}
-        activeId={activeId}
-        onSelect={(id) => selectTab(id)}
-        onClose={(id) => void closeTab(id)}
-        onNew={() => createTab()}
-      />
+      {menuSpec?.inApp && (
+        <MenuBar
+          menus={menuSpec.menus}
+          checks={{ 'settings.toggleAutoSave': autoSave }}
+          onCommand={(command) => void window.tfn.sendMenuCommand(command)}
+        />
+      )}
 
       {recovery.length > 0 && (
         <div className="tfn-recovery" role="status">
@@ -855,9 +1007,28 @@ export function App() {
         )}
         {autoSave && !activeTab?.savedAt && <span>自动保存已开启</span>}
         <span>{encodingLabel(activeTab?.encoding ?? 'utf8')}</span>
-        <span>{mode === 'source' ? '源码模式' : '所见即所得'}</span>
+        <button
+          className="tfn-statusbar__mode"
+          onClick={() => setMode((m) => (m === 'source' ? 'wysiwyg' : 'source'))}
+          title="切换源码 / 所见即所得 (Ctrl+/)"
+        >
+          {mode === 'source' ? '源码模式' : '所见即所得'}
+        </button>
         <span>{stats.words} 字</span>
         <span>{stats.chars} 字符</span>
+        <select
+          className="tfn-select tfn-select--mini"
+          value={theme}
+          onChange={(e) => setTheme(e.target.value)}
+          title="主题"
+          aria-label="主题"
+        >
+          {themeOptions.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
       </footer>
 
       {mathEdit && (

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 export interface TabBarTab {
   id: string
   title: string
@@ -20,11 +22,21 @@ export interface TabBarProps {
  * 多个文档在一个窗口里并排开着，切换标签页互不干扰。
  */
 export function TabBar({ tabs, activeId, onSelect, onClose, onNew }: TabBarProps) {
+  const activeRef = useRef<HTMLDivElement | null>(null)
+
+  /**
+   * 标签页多到要横向滚动时，保证当前标签页始终露在视野里。
+   */
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [activeId, tabs.length])
+
   return (
     <div className="tfn-tabbar" role="tablist" aria-label="打开的文档">
       {tabs.map((tab) => (
         <div
           key={tab.id}
+          ref={tab.id === activeId ? activeRef : undefined}
           role="tab"
           aria-selected={tab.id === activeId}
           title={tab.title}

@@ -11,7 +11,11 @@ import {
   readMarkdown,
   readRenderedHtml,
   readStats,
+  readSelectedText,
   redo,
+  insertText,
+  deleteSelection,
+  selectAll,
   replaceAllMatches,
   replaceSelection,
   selectMatch,
@@ -49,6 +53,14 @@ export interface EditorApi {
   findMath: (el: Element) => MathNodeRef | null
   /** 改写公式源码 */
   setMathValue: (pos: number, value: string) => void
+  /** 读出当前选中的文本 */
+  getSelectedText: () => string
+  /** 在选区处插入文本（粘贴） */
+  insertText: (text: string) => void
+  /** 删掉选区（剪切） */
+  deleteSelection: () => void
+  /** 全选 */
+  selectAll: () => void
 }
 
 export interface EditorPaneProps {
@@ -143,6 +155,10 @@ function EditorPaneInner(props: EditorPaneProps) {
       replaceAll: (matches: FindMatch[], text: string) => replaceAllMatches(editor, matches, text),
       findMath: (el: Element) => findMathByElement(editor, el),
       setMathValue: (pos: number, value: string) => setMathValue(editor, pos, value),
+      getSelectedText: () => readSelectedText(editor),
+      insertText: (text: string) => insertText(editor, text),
+      deleteSelection: () => deleteSelection(editor),
+      selectAll: () => selectAll(editor),
     }
     apiRef.current = api
     propsRef.current.onReady(api)

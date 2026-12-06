@@ -103,8 +103,8 @@ await sleep(2500)
 
 // 切到源码模式改内容（未命名文档没有磁盘文件，只能靠快照恢复）
 await conn.evaluate(`(() => {
-  const btn = [...document.querySelectorAll('.tfn-toolbar button')].find(b => b.textContent.trim() === '源码模式')
-  if (btn) btn.click()
+  const btn = document.querySelector('.tfn-statusbar__mode')
+  if (btn && !document.querySelector('.tfn-source')) btn.click()
   return true
 })()`)
 await sleep(1000)
@@ -159,8 +159,8 @@ await sleep(2000)
 
 // 第二轮启动时是所见即所得模式，切到源码模式才好读内容
 await conn.evaluate(`(() => {
-  const btn = [...document.querySelectorAll('.tfn-toolbar button')].find(b => b.textContent.trim() === '源码模式')
-  if (btn) btn.click()
+  const btn = document.querySelector('.tfn-statusbar__mode')
+  if (btn && !document.querySelector('.tfn-source')) btn.click()
   return true
 })()`)
 await sleep(1500)

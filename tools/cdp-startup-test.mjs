@@ -124,7 +124,7 @@ async function probe(args, shotPath) {
       const doc = q('.tfn-doc') ?? q('.ProseMirror')
       return JSON.stringify({
         text: doc ? doc.innerText : null,
-        title: q('.tfn-toolbar__title')?.textContent ?? null,
+        title: q('.tfn-tab.is-active .tfn-tab__title')?.textContent ?? null,
         status: [...document.querySelectorAll('.tfn-statusbar span')].map((s) => s.textContent),
       })
     })()`)

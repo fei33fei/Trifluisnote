@@ -156,6 +156,50 @@ export function redo(editor: Editor): void {
   editor.action(callCommand(redoCommand.key))
 }
 
+/**
+ * 读出当前选中的文本。
+ *
+ * 走 ProseMirror 自己的选区，不用 window.getSelection()：
+ * 后者拿到的是 DOM 选区，和编辑器内部状态可能不是一回事。
+ */
+export function readSelectedText(editor: Editor): string {
+  return editor.action((ctx) => {
+    const view = ctx.get(editorViewCtx)
+    const { from, to } = view.state.selection
+    return view.state.doc.textBetween(from, to, '\n', '\n')
+  })
+}
+
+/** 在当前选区处插入文本（粘贴用；选区非空时替换掉选区）。 */
+export function insertText(editor: Editor, text: string): void {
+  editor.action((ctx) => {
+    const view = ctx.get(editorViewCtx)
+    view.dispatch(view.state.tr.insertText(text))
+    view.focus()
+  })
+}
+
+/** 删掉当前选区（剪切用）。 */
+export function deleteSelection(editor: Editor): void {
+  editor.action((ctx) => {
+    const view = ctx.get(editorViewCtx)
+    view.dispatch(view.state.tr.deleteSelection())
+    view.focus()
+  })
+}
+
+/** 全选整个文档。 */
+export function selectAll(editor: Editor): void {
+  editor.action((ctx) => {
+    const view = ctx.get(editorViewCtx)
+    const doc = view.state.doc
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(doc, 0, doc.content.size)),
+    )
+    view.focus()
+  })
+}
+
 /** 纯文本统计（字数 / 字符）。中日韩按字计，其余按空白分词。 */
 export function countStats(text: string): { words: number; chars: number } {
   const chars = text.length

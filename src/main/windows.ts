@@ -97,6 +97,26 @@ export function findEncodingForPath(win: BrowserWindow, filePath: string): FileE
   return tab?.encoding
 }
 
+/**
+ * 自绘标题栏的高度（CSS px）。
+ *
+ * 必须和渲染层的 --tfn-titlebar-h 一致：窗口控制按钮是系统画在这条带子上的，
+ * 高度对不上，按钮就会压到标签栏。
+ */
+export const TITLEBAR_HEIGHT = 36
+
+/**
+ * 是否用自绘标题栏。
+ *
+ * Windows / Linux 用：标签页要并到窗口最顶端那一行，
+ * 而系统标题栏占着那一行，只能把它藏掉自己画。
+ * macOS 不用：那边有系统菜单栏和红绿灯，保留原生标题栏更合适。
+ */
+const USE_CUSTOM_TITLEBAR = process.platform !== 'darwin'
+
+/** 标题栏按钮（最小化/最大化/关闭）的默认描边颜色。 */
+export const TITLEBAR_SYMBOL_COLOR = '#59636e'
+
 export function createWindow(initialPath?: string): BrowserWindow {
   const win = new BrowserWindow({
     width: 1100,
@@ -105,7 +125,20 @@ export function createWindow(initialPath?: string): BrowserWindow {
     minHeight: 420,
     show: false,
     backgroundColor: '#ffffff',
+    autoHideMenuBar: false,
     title: 'Trifluisnote',
+    // 自绘标题栏：隐藏原生标题栏，把「图标 + 标签页」画在窗口最顶端。
+    // titleBarOverlay 让系统把最小化/最大化/关闭画在内容区右上角。
+    ...(USE_CUSTOM_TITLEBAR
+      ? {
+          titleBarStyle: 'hidden' as const,
+          titleBarOverlay: {
+            color: '#00000000',
+            symbolColor: TITLEBAR_SYMBOL_COLOR,
+            height: TITLEBAR_HEIGHT,
+          },
+        }
+      : {}),
     webPreferences: {
       preload: fileURLToPath(new URL('../preload/index.mjs', import.meta.url)),
       sandbox: false,
@@ -164,6 +197,9 @@ export function createWindow(initialPath?: string): BrowserWindow {
   })
 
   if (initialPath) win.setTitle(`${basename(initialPath)} — Trifluisnote`)
+
+  // 自绘标题栏之后菜单栏可能被系统收起来了，显式要求显示。
+  win.setMenuBarVisibility(true)
 
   win.once('ready-to-show', () => win.show())
 

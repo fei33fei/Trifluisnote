@@ -4,7 +4,7 @@
 
 > **所见即所得的 Markdown 桌面编辑器** —— 本地、开箱即用。
 
-[![version](https://img.shields.io/badge/version-v0.2.0-2ea44f?style=flat-square)](https://github.com/fei33fei/Trifluisnote/releases)
+[![version](https://img.shields.io/badge/version-v0.3.0-2ea44f?style=flat-square)](https://github.com/fei33fei/Trifluisnote/releases)
 [![license](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](./LICENSE)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4?style=flat-square)
 ![electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square)
@@ -13,14 +13,17 @@
 输入 Markdown 的同时看到渲染结果，源码模式与所见即所得共用同一份文档模型。
 **纯本地运行：文件不出本机，不联网，不订阅。**
 
-> ### 🆕 v0.2 已发布
+> ### 🆕 v0.3.0 已发布
 >
-> 这一版把「能写 Markdown」推进到「能当日常主力编辑器」：
-> **窗口内标签页**（每页独立撤销栈）、**自动保存 + 崩溃恢复**（停笔 2 秒写盘，异常退出后提示恢复）、
-> **数学公式**（KaTeX 渲染，双击弹框改 LaTeX）、**图片落盘**（粘贴即存进 `assets/`，导出 HTML 自动内嵌成单文件）。
+> 这一版把「界面」和「到底能不能正常打开 .md」两件事一次修到位：
+> **标签页并进标题栏**（应用图标、文件标签页、窗口按钮同一行，省掉一整行）、
+> **正文占满可用宽度**（左右各留 16px，不再是大片留白）、**菜单栏自绘**
+> （打开 / 保存 / 导出都收进「文件」菜单，不再重复摆一条功能栏），
+> 以及**`.md` 文件关联重做**：安装包按实际安装目录重写注册表、打开命令带引号，
+> 装到带空格的目录也能双击打开。
 >
-> 👉 **[⬇ 点此下载 v0.2.0 便携版](https://github.com/fei33fei/Trifluisnote/releases/download/v0.2.0/Trifluisnote-0.2.0-x64-portable.exe)**
-> ｜ [⬇ 安装版](https://github.com/fei33fei/Trifluisnote/releases/download/v0.2.0/Trifluisnote-0.2.0-x64-setup.exe)
+> 👉 **[⬇ 点此下载 v0.3.0 便携版](https://github.com/fei33fei/Trifluisnote/releases/download/v0.3.0/Trifluisnote-0.3.0-x64-portable.exe)**
+> ｜ [⬇ 安装版](https://github.com/fei33fei/Trifluisnote/releases/download/v0.3.0/Trifluisnote-0.3.0-x64-setup.exe)
 > ｜ [全部版本](https://github.com/fei33fei/Trifluisnote/releases)
 
 ## 目录
@@ -29,6 +32,10 @@
 - [特性](#特性)
 - [快速开始](#快速开始)
 - [打开本地已有的 md 文件](#打开本地已有的-md-文件)
+- [已知问题：安装目录被移动后 .md 关联失效](#已知问题安装目录被移动后-md-关联失效)
+- [安装包与文件关联（v0.3）](#安装包与文件关联v03)
+- [v0.3 界面调整](#v03-界面调整)
+- [v0.3 踩的坑](#v03-踩的坑)
 - [v0.2 功能](#v02-功能)
 - [v0.1 功能](#v01-功能)
 - [快捷键](#快捷键)
@@ -38,7 +45,7 @@
 - [v0.2 踩的坑](#v02-踩的坑做标签页--自动保存--图片--公式时)
 - [验证](#验证)
 - [技术选型](#技术选型)
-- [已知限制](#已知限制v02)
+- [已知限制](#已知限制v03)
 - [许可证](#许可证)
 
 ## 为什么做这个
@@ -78,8 +85,8 @@ Trifluisnote 是为自己写的一个编辑器，目标很直接：
 
 | 版本 | 点击下载 | 说明 |
 |---|---|---|
-| 🟢 **便携版** | [⬇ Trifluisnote-0.2.0-x64-portable.exe](https://github.com/fei33fei/Trifluisnote/releases/download/v0.2.0/Trifluisnote-0.2.0-x64-portable.exe) | 免安装，双击即用，适合先试用 |
-| 🔵 **安装版** | [⬇ Trifluisnote-0.2.0-x64-setup.exe](https://github.com/fei33fei/Trifluisnote/releases/download/v0.2.0/Trifluisnote-0.2.0-x64-setup.exe) | NSIS 安装包，已注册 `.md` 文件关联 |
+| 🟢 **便携版** | [⬇ Trifluisnote-0.3.0-x64-portable.exe](https://github.com/fei33fei/Trifluisnote/releases/download/v0.3.0/Trifluisnote-0.3.0-x64-portable.exe) | 免安装，双击即用，适合先试用 |
+| 🔵 **安装版** | [⬇ Trifluisnote-0.3.0-x64-setup.exe](https://github.com/fei33fei/Trifluisnote/releases/download/v0.3.0/Trifluisnote-0.3.0-x64-setup.exe) | NSIS 安装包，已注册 `.md` 文件关联 |
 
 也可以打开 [Releases 页面](https://github.com/fei33fei/Trifluisnote/releases) 自己挑版本 ——
 历史版本都留在那里，每个版本都有便携版和安装包。
@@ -103,7 +110,7 @@ Trifluisnote.exe D:\notes\my-note.md
 
 | 方式 | 说明 |
 |---|---|
-| 双击 `.md` 文件 | 安装版注册了文件关联（`.md` → `Trifluisnote.exe "%1"`） |
+| 双击 `.md` 文件 | 安装版注册了文件关联（`.md` → `"…\Trifluisnote.exe" "%1"`）；前提是**装完不要再移动安装目录**，详见下面两节 |
 | 右键 → 打开方式 → Trifluisnote | 安装器会写 `Applications\Trifluisnote.exe`，所以这个应用**出现在「打开方式」列表里** |
 | 拖进窗口 | 走主进程读取，不是渲染层自己读 |
 | `Ctrl+O` / 工具栏「打开」 | 文件选择框 |
@@ -111,6 +118,11 @@ Trifluisnote.exe D:\notes\my-note.md
 > electron-builder 自带的 `APP_ASSOCIATE` 宏只写「扩展名 → ProgID → 打开命令」，
 > **不写** `Applications\<exe>`。少了这一项应用就不在「打开方式」列表里，
 > 用户右键 md 文件根本找不到它。补写这段注册的是 `build/installer.nsh`。
+>
+> 同一个宏还有第二个坑：它生成的打开命令里 **exe 路径不带引号**
+> （`D:\path\Trifluisnote.exe "%1"`）。装到带空格的目录时双击必然失败。
+> v0.3.0 在 `build/installer.nsh` 里用 `customInstall`（它在关联宏之后执行）
+> 覆盖成带引号的写法。
 
 ### 编码：老文件不是 UTF-8 也能正常打开
 
@@ -122,6 +134,85 @@ Trifluisnote.exe D:\notes\my-note.md
 当前文件的编码显示在状态栏里（`UTF-8` / `UTF-8 (BOM)` / `GBK` / `UTF-16 LE`）。
 
 > 唯一例外是「另存为」——那是一个新文件，统一写成无 BOM 的 UTF-8。
+
+## 已知问题：安装目录被移动后 `.md` 关联失效
+
+> 记录时间：2026-12-03。现象由使用者报告，并在本机逐条核对过。
+> 下面把**实测到的事实**和**据此推测的原因**分开写 —— 没验证的部分只写成推测，不当结论。
+
+### 已核实的事实
+
+| 项 | 实测结果 |
+|---|---|
+| 双击 `.md` | 不启动 Trifluisnote；用「打开方式」手动指定同样没有反应 |
+| 直接运行安装目录里的 `Trifluisnote.exe` | 正常启动，窗口正常显示，打开 / 编辑 / 保存都正常 |
+| `HKCU\Software\Classes\Applications\Trifluisnote.exe\shell\open\command` | `"D:\app\Trifluisnote\Trifluisnote.exe" "%1"` |
+| `HKCU\Software\Classes\Markdown Document\shell\open\command` | `D:\app\Trifluisnote\Trifluisnote.exe "%1"`（exe 路径**没有引号**） |
+| `HKCU\Software\Classes\Markdown Document\DefaultIcon` | `D:\app\Trifluisnote\resources\md.ico` |
+| 上面这些路径指向的目录 | 在本机**不存在**（软件实际在 `D:\Fey\appcode\Trifluisnote`） |
+| `HKCU\...\Explorer\FileExts\.md\UserChoice` | `ProgId = Applications\Trifluisnote.exe`，Hash 有效 → 双击走的就是上面那条命令 |
+| 卸载注册项 `HKCU\...\Uninstall\{io.trifluisnote.app}_is1` | 不存在 → 装过，但没有留下卸载记录 |
+| 开始菜单 / 桌面快捷方式 | 不存在 |
+| `HKCU\Software\Classes\.md` 默认值 | `Markdown`（另一个软件的 ProgID）；`OpenWithProgids` 里有 `Markdown Document` |
+
+### 推测（未验证）的原因
+
+「软件目录在安装**之后**被移动过」能解释上面全部现象：安装器把当时的
+`$INSTDIR`（`D:\app\Trifluisnote`）写死进了注册表，目录一移动，双击就变成
+「去执行一个已经不存在的位置」→ 系统报「找不到文件」。
+但「是否真的发生过移动」「移动发生在哪一步」没有独立证据，所以只写成推测。
+
+可以确认的是：**应用本体没坏**，坏掉的是「注册表里写死的绝对路径」这条链路。
+
+### v0.3.0 的处理方式
+
+不再修补旧注册表，改成**用新版安装包重新建立一份完整、有效的安装状态**：
+
+- 安装器在安装时按**实际的** `$INSTDIR` 重新写一遍全部关联 —— 装到哪个目录，注册的路径就是哪个目录；
+- 打开命令改成**带引号**的写法，装到带空格的目录（`Program Files`、自选目录）也能双击打开；
+- `Applications\Trifluisnote.exe\SupportedTypes` 的值名改成 `.md`（带点），Windows 的「默认应用」界面才认得出它；
+- 安装器**不读也不写** `FileExts\.md\UserChoice` —— 系统里已经选好的默认应用保持原样，Trifluisnote 只是作为「可选的打开方式」登记进去；
+- 卸载时如果 `.md` 的默认值指着我们，会把它摘掉，不留「指向已删除 ProgID」的悬空默认值。
+
+> ⚠️ 前提仍然是**装完不要再移动安装目录**。注册表里记的是绝对路径，
+> 目录一动就失效 —— 这时重跑一次安装包即可修好。
+
+## 安装包与文件关联（v0.3）
+
+安装版在安装时写这几处注册表（全部在 `HKCU`，不需要管理员权限）：
+
+| 键 | 值 | 作用 |
+|---|---|---|
+| `Classes\.md` | 默认值 = `Markdown Document` | 扩展名 → ProgID |
+| `Classes\.md\OpenWithProgids` | `Markdown Document` | 让 Trifluisnote 出现在「打开方式」列表 |
+| `Classes\Markdown Document` | `Markdown 文档` | ProgID 本身 |
+| `Classes\Markdown Document\shell\open\command` | `"<安装目录>\Trifluisnote.exe" "%1"` | 双击 .md 的实际命令（**带引号**） |
+| `Classes\Markdown Document\DefaultIcon` | `"<安装目录>\resources\md.ico"` | .md 的图标 |
+| `Classes\Applications\Trifluisnote.exe\shell\open\command` | `"<安装目录>\Trifluisnote.exe" "%1"` | 「打开方式」里那一项的命令 |
+| `Classes\Applications\Trifluisnote.exe\SupportedTypes` | `.md` | 声明这个应用能打开 .md |
+| `Uninstall\{io.trifluisnote.app}_is1` | 安装信息 | 卸载入口 / 重装时的升级依据 |
+
+写这些键的是 `build/installer.nsh`（`nsis.include`），配置入口在 `electron-builder.yml`
+的 `fileAssociations` + `nsis` 段。
+
+**重装换目录**：同一个 `appId`（`io.trifluisnote.app`）的安装包会先跑旧版本的
+卸载器清掉自己，再按新目录重新写一遍关联 —— 换目录安装不会留下指向旧路径的残留。
+
+**便携版不写注册表**：便携版走的是另一份 NSIS 脚本，不会调用 `customInstall`，
+所以不会出现「打开方式指着一个临时目录」的情况。
+
+## v0.3 界面调整
+
+- **删掉第三行重复功能栏**：打开 / 保存 / 另存为在「文件」菜单里已经有了，
+  第三行再摆一遍是重复入口，纯占纵向空间。功能和快捷键一个没少，
+  主题选择器挪到了状态栏。
+- **标签页并进标题栏**：应用图标、文件标签页、`+`、最小化 / 最大化 / 关闭
+  现在在同一行（Windows 隐藏原生标题栏 + `titleBarOverlay`），
+  下面一行是自绘菜单（文件 / 编辑 / 视图 / 帮助）。
+  标签多时按宽度收缩、文字省略，标签栏横向滚动兜底。
+- **正文自适应宽度**：正文占满可用宽度，左右各留 16px（≈0.42cm），不设最大宽度。
+  代码块 / 表格自己横向滚动，长链接在词内断开，图片不超过正文宽度。
+  换行只是视觉上的 —— 源文件里的换行结构一个字节都不动。
 
 ## v0.2 功能
 
@@ -247,7 +338,7 @@ src/
 │  ├─ encoding.ts   文件编码探测与回写（UTF-8 / BOM / UTF-16 / GBK）
 │  └─ export.ts     HTML 模板 + Chromium printToPDF
 ├─ preload/         contextBridge 暴露的 API
-├─ renderer/        React 界面（App / EditorPane / TabBar / MathDialog / OutlinePanel / FindBar）
+├─ renderer/        React 界面（App / MenuBar / EditorPane / TabBar / MathDialog / OutlinePanel / FindBar）
 └─ shared/          主进程与渲染进程共用
    ├─ types.ts      IPC 类型契约
    ├─ hash.ts       内容哈希（判断「这份内容是不是已经落盘」）
@@ -353,6 +444,32 @@ build/
    **解法**：模型里始终是「markdown 该写的样子」，渲染时再按文档目录解析成
    `file://` 绝对地址（`toDOM` 里做），序列化时原样输出。
 
+## v0.3 踩的坑
+
+1. **自绘标题栏的高度必须和 CSS 变量对齐**
+   Windows 的最小化 / 最大化 / 关闭按钮是系统画在这一行上的，
+   高度对不上按钮就会压住标签栏。主进程的 `TITLEBAR_HEIGHT`（36px）
+   与渲染层的 `--tfn-titlebar-h` 必须一起改；
+   `verify-ui.mjs` 会量实际高度（实测 36px），并检查标签栏有没有被窗口按钮压住。
+
+2. **自绘菜单栏之后就不能再挂原生菜单**
+   Electron 的 `titleBarStyle: 'hidden'` 会把系统菜单栏一起去掉，
+   菜单改由渲染层画（`src/renderer/MenuBar.tsx`）。
+   这时主进程再 `setApplicationMenu`，同一个快捷键就会被触发两次 ——
+   所以只有 macOS 才挂原生菜单（见 `src/main/index.ts`）。
+
+3. **文件关联的两处细节：引号，和值名里的那个点**
+   electron-builder 自带的关联宏生成的打开命令**不带引号**，
+   装到带空格的目录双击必然失败；`SupportedTypes` 的值名必须写成 `.md`（带点），
+   否则 Windows 的「默认应用」界面认不出这个应用对应 `.md`。
+   `build/installer.nsh` 在 `customInstall` 里补写这两处，
+   并且**不读也不写** `FileExts\.md\UserChoice` —— 系统里已选的默认应用保持原样。
+
+4. **「打开一个文件」和「再打开一个文件」走的是两条路**
+   单实例锁拿到的是第二次启动的 argv，主进程把它交给已有窗口的
+   `menu:command → file.openPaths`，由渲染层开新标签页；
+   渲染层还要判断「这个文件是不是已经开着」—— 开着就切过去，不重复开标签页。
+
 ## 验证
 
 没有 GUI 自动化工具时，用 **CDP 探针**做程序化验证：
@@ -360,7 +477,7 @@ build/
 ```powershell
 # 1. 以真实 .md 启动（带调试端口）
 #    用便携版 exe：它始终是最新构建，不会像 win-unpacked 那样被运行中的实例锁住
-$exe = 'release\Trifluisnote-0.2.0-x64-portable.exe'
+$exe = 'release\Trifluisnote-0.3.0-x64-portable.exe'
 Start-Process $exe -ArgumentList @($doc, '--remote-debugging-port=9444')
 
 # 2. 探针：DOM 结构、表格、高亮 token、主题切换、查找栏、控制台错误
@@ -399,6 +516,19 @@ node tools\cdp-regression.mjs 9444 $env:TEMP\regression-tasklist.md
 node tools\cdp-save-test.mjs 9445 $env:TEMP\save-test-copy.md
 ```
 
+### v0.3 新增的验收脚本
+
+```powershell
+# 顶部布局：标题栏 + 标签栏合并 / 菜单栏 / 正文留白 / 四档窗口宽度（40 项）
+node tools\verify-ui.mjs
+
+# 正文自适应宽度：自然换行 / 代码块 / 表格 / 长链接 / 源码模式留白（12 项）
+node tools\verify-layout.mjs
+
+# 文件打开链路：带文件启动 + 运行中再开一个 .md 开新标签页（6 项）
+node tools\verify-open.mjs
+```
+
 打开链路与编码的端到端回归（自己拉起应用、自造 UTF-8 / UTF-8 BOM / GBK 三种夹具）：
 
 ```powershell
@@ -432,6 +562,29 @@ electron.exe tools\shot-export.cjs <html> <png>                    # 截图复�
 
 样张产物默认落在 `export-test-out/`（可用 `TFN_EXPORT_OUT` 环境变量或脚本第 1 个参数改写输出目录）。
 
+### 本次发布（v0.3.0）的验证结果
+
+`npm run typecheck` 与 `npm run build` 都通过之后，基于构建产物把上面全部脚本跑了一遍，
+合计 **155 项断言全部通过**：
+
+| 脚本 | 结果 | 覆盖 |
+|---|---|---|
+| `verify-ui` | 40/40 | 标题栏 + 标签栏合并、菜单栏、正文 16px 留白、640 / 1000 / 1600 / 最大化四档宽度 |
+| `verify-layout` | 12/12 | 正文自适应宽度、代码块与表格自己横向滚动、长链接词内断开、源码模式留白 |
+| `verify-open` | 6/6 | 带文件启动、运行中再开一个 `.md` 开新标签页 |
+| `cdp-v02-test` | 32/32 | 标签页 / 数学公式 / 公式编辑 / 图片落盘 / 自动保存 |
+| `cdp-regression` | 15/15 | 打开 → 勾选 → 不自激 → 磁盘内容与编辑器一致 |
+| `cdp-save-test` | 10/10 | 勾选 → Ctrl+S → 磁盘写回正确 |
+| `cdp-open-test` | 8/8 | UTF-8 / UTF-8 BOM / GBK 三种编码打开与回写 |
+| `cdp-v02-crash-test` | 6/6 | 强杀进程 → 重启 → 提示恢复 → 恢复 |
+| `cdp-startup-test` | 5/5 | 首启示例文档 / 之后空白页 |
+| `test-embed` | 17/17 | 图片路径 / 内嵌 / 迁移的纯逻辑单测 |
+| `test-first-run` | 4/4 | 首启标记 |
+
+> ⚠️ `verify-fixes.mjs` 用的是**真实鼠标 / 键盘**事件，窗口必须在前台可见才能跑：
+> 窗口被完全遮挡时 Chromium 会把页面标记成 `document.hidden`，
+> 定时器一起被节流，脚本会误判成「点不动 / 打不进字」。
+
 ## 技术选型
 
 | 层 | 选型 | 理由 |
@@ -444,14 +597,17 @@ electron.exe tools\shot-export.cjs <html> <png>                    # 截图复�
 | 数学公式 | KaTeX + remark-math | Milkdown 7 的预设里没有数学节点，`remark-math` 负责 markdown 解析/序列化，KaTeX 负责渲染；两者都是纯 JS |
 | 编码转换 | iconv-lite | GBK 回写必须靠它（Node 只能解码不能编码） |
 
-## 已知限制（v0.2）
+## 已知限制（v0.3）
 
 - 数学公式在所见即所得模式下是原子节点，不能直接编辑，要双击弹框改源码（源码模式里可以随便改）
 - 未命名文档里的图片先落在应用数据目录，markdown 记绝对路径；「另存为」之后会搬进新目录并改写成相对路径
-- 无设置持久化（主题选择每次启动回到默认）
+- 无设置持久化（主题选择每次启动回到默认；主题下拉框在状态栏右侧）
 - 表格不支持拖拽调整列宽
 - 保存时会按 remark 的默认规则规范化排版（例如表格单元格补齐空格、
   有序列表统一编号），与部分 Markdown 工具的规范化策略不完全一致
+- **打开带 GFM 表格的文件也会触发一次自动保存**：remark 序列化时会把分隔行
+  （`| --- |` 可能写成 `| - |`）、把单元格补齐空格。表格语义没变，但文件字节会变 ——
+  磁盘上留下的是规范化之后的结果
 - 自动保存按「停止输入 2 秒」触发，磁盘内容最多比编辑器慢 2 秒
 
 ## 许可证

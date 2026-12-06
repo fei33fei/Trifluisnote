@@ -84,16 +84,14 @@ const evaluate = async (expression) => {
 /** 切换到源码模式并读回当前 markdown */
 const readMarkdownViaSource = async () => {
   await evaluate(`(() => {
-    const btn = [...document.querySelectorAll('.tfn-toolbar button')]
-      .find(b => b.textContent.trim() === '源码模式')
+    const btn = document.querySelector('.tfn-statusbar__mode')
     if (btn) btn.click()
     return true
   })()`)
   await sleep(500)
   const md = await evaluate(`document.querySelector('.tfn-source')?.value ?? null`)
   await evaluate(`(() => {
-    const btn = [...document.querySelectorAll('.tfn-toolbar button')]
-      .find(b => b.textContent.trim() === '所见即所得')
+    const btn = document.querySelector('.tfn-statusbar__mode')
     if (btn) btn.click()
     return true
   })()`)
@@ -123,8 +121,8 @@ const initial = await evaluate(`(() => {
     taskCheckboxes: pm ? pm.querySelectorAll('.tfn-task__checkbox').length : 0,
     taskItems: pm ? pm.querySelectorAll('li[data-item-type="task"]').length : 0,
     paragraphs: pm ? pm.querySelectorAll('p').length : 0,
-    dirty: (document.querySelector('.tfn-toolbar__title')?.textContent ?? '').includes('•'),
-    title: document.querySelector('.tfn-toolbar__title')?.textContent ?? '',
+    dirty: Boolean(document.querySelector('.tfn-tab.is-active .tfn-tab__dot')),
+    title: document.querySelector('.tfn-tab.is-active .tfn-tab__title')?.textContent ?? '',
   }
 })()`)
 console.log('初始 DOM:', JSON.stringify(initial))
@@ -168,7 +166,7 @@ const after = await evaluate(`(() => {
     glyph: cb.textContent,
     attrChecked: li.getAttribute('data-checked'),
     paragraphs: pm.querySelectorAll('p').length,
-    dirty: (document.querySelector('.tfn-toolbar__title')?.textContent ?? '').includes('•'),
+    dirty: Boolean(document.querySelector('.tfn-tab.is-active .tfn-tab__dot')),
   }
 })()`)
 console.log('点击前:', JSON.stringify(before), '→ 点击后:', JSON.stringify(after))

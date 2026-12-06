@@ -2,7 +2,7 @@ import { existsSync, statSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
 import type {
   ExportPayload,
   ExportResult,
@@ -20,9 +20,15 @@ import {
   resolveRecovery,
   setAutoSave,
 } from './autosave'
-import { setAutoSaveChecked } from './menu'
+import { MENU_SPEC, setAutoSaveChecked } from './menu'
 import { baseUrlFor, embedLocalImages, migrateImages, saveImage } from './images'
-import { createWindow, findEncodingForPath, getStartupState, syncTabs } from './windows'
+import {
+  createWindow,
+  findEncodingForPath,
+  getStartupState,
+  syncTabs,
+  TITLEBAR_HEIGHT,
+} from './windows'
 
 /** Markdown 文件扩展名白名单。 */
 const MD_EXT = ['.md', '.markdown', '.mdown', '.mkd', '.mdx', '.txt']
@@ -195,6 +201,92 @@ export function registerIpc(): void {
 
   ipcMain.handle('shell:reveal', (_event, filePath: string) => {
     shell.showItemInFolder(filePath)
+  })
+
+  /**
+   * 标题栏按钮配色。
+   *
+   * 自绘标题栏之后，最小化/最大化/关闭这三个按钮是系统画在内容区
+   * 右上角的，配色跟着主题走 —— 深色主题下必须换成浅色，
+   * 否则按钮几乎看不见。
+   */
+  ipcMain.handle('window:titleBarOverlay', (event, symbolColor: string) => {
+    if (process.platform !== 'win32') return true
+    const win = BrowserWindow.fromWebContents(event.sender)
+    // color / height 必须一起给：只传 symbolColor 会把底色重置成默认不透明色，
+    // 把标题栏自己的底色盖掉。
+    win?.setTitleBarOverlay({
+      color: '#00000000',
+      symbolColor,
+      height: TITLEBAR_HEIGHT,
+    })
+    return true
+  })
+
+  /**
+   * 菜单结构。
+   *
+   * Windows / Linux 走自绘标题栏，系统菜单栏是没有的，
+   * 菜单得由渲染层画 —— 这里把结构送过去。
+   * macOS 保留原生菜单栏，inApp 为 false。
+   */
+  ipcMain.handle('menu:spec', () => ({
+    menus: MENU_SPEC,
+    inApp: process.platform !== 'darwin',
+  }))
+
+  /**
+   * 渲染层点菜单 → 主进程。
+   *
+   * 自绘菜单栏在渲染层里，它不直接执行动作，
+   * 所以命令原样送回主进程再转给渲染层 ——
+   * 和原生菜单走的是同一条通道，逻辑只有一份。
+   */
+  ipcMain.handle('menu:command', (event, command: string) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    switch (command) {
+      case 'view.resetZoom':
+        win?.webContents.setZoomLevel(0)
+        return true
+      case 'view.zoomIn':
+        if (win) win.webContents.setZoomLevel(win.webContents.getZoomLevel() + 0.5)
+        return true
+      case 'view.zoomOut':
+        if (win) win.webContents.setZoomLevel(win.webContents.getZoomLevel() - 0.5)
+        return true
+      case 'view.toggleFullScreen':
+        if (win) win.setFullScreen(!win.isFullScreen())
+        return true
+      case 'view.reload':
+        win?.webContents.reload()
+        return true
+      case 'view.toggleDevTools':
+        win?.webContents.toggleDevTools()
+        return true
+      case 'app.quit':
+        app.quit()
+        return true
+      case 'file.closeWindow':
+        win?.close()
+        return true
+      case 'help.about':
+        // 原生菜单里这一项是直接开浏览器的；自绘菜单走命令通道，得在这里补上
+        void shell.openExternal('https://github.com/')
+        return true
+      default:
+        break
+    }
+    win?.webContents.send('menu:command', command)
+    return true
+  })
+
+  /** 粘贴用：读剪贴板文本（浏览器不允许脚本直接读剪贴板）。 */
+  ipcMain.handle('clipboard:readText', () => clipboard.readText())
+
+  /** 写剪贴板：复制 / 剪切用（网页里的 execCommand('copy') 不可靠） */
+  ipcMain.handle('clipboard:writeText', (_event, text: string) => {
+    clipboard.writeText(text)
+    return true
   })
 
   ipcMain.handle('theme:list', () => THEMES)

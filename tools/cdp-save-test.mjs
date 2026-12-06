@@ -82,7 +82,7 @@ await evaluate(`(() => {
 await sleep(900)
 
 const dirtyBefore = await evaluate(
-  `(document.querySelector('.tfn-toolbar__title')?.textContent ?? '').includes('•')`,
+  `Boolean(document.querySelector('.tfn-tab.is-active .tfn-tab__dot'))`,
 )
 check('勾选后标记为已修改', dirtyBefore === true)
 
@@ -94,7 +94,7 @@ await evaluate(`(() => {
 await sleep(1200)
 
 const dirtyAfter = await evaluate(
-  `(document.querySelector('.tfn-toolbar__title')?.textContent ?? '').includes('•')`,
+  `Boolean(document.querySelector('.tfn-tab.is-active .tfn-tab__dot'))`,
 )
 check('保存后「已修改」标记清除', dirtyAfter === false)
 

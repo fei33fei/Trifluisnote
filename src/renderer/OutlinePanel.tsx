@@ -17,12 +17,17 @@ export interface OutlinePanelProps {
 export function OutlinePanel(props: OutlinePanelProps) {
   const { items, open, onToggle, onSelect } = props
 
+  /*
+   * 收起时不渲染任何东西。
+   *
+   * 之前这里会渲染一个 ☰ 按钮当固定竖条（30px 宽 + 10px 外边距），
+   * 正文左边因此固定空出 40px —— 最大化时左侧留白达到 56px，
+   * 超出了「正文左右留白不超过 0.5cm」的要求。
+   * 这个按钮现在放进了标题栏（见 App.tsx），功能不变，
+   * 大纲面板展开后仍然用它自己的 × 收起。
+   */
   if (!open) {
-    return (
-      <button className="tfn-outline-toggle" onClick={onToggle} title="显示大纲">
-        ☰
-      </button>
-    )
+    return null
   }
 
   return (

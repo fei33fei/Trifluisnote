@@ -58,7 +58,13 @@ app.whenReady().then(() => {
   // 之后每次启动都只开空白页。
   initStartup()
   registerIpc()
-  Menu.setApplicationMenu(buildMenu())
+  //
+  // 只有 macOS 挂原生菜单栏。
+  //
+  // Windows / Linux 走自绘标题栏 —— Electron 的 titleBarStyle: 'hidden'
+  // 会把系统菜单栏一起去掉，菜单改由渲染层画（见 MenuBar）。
+  // 那边再挂一份原生菜单的话，同一个快捷键会被触发两次。
+  if (process.platform === 'darwin') Menu.setApplicationMenu(buildMenu())
 
   openPaths(filesFromArgv(process.argv))
 

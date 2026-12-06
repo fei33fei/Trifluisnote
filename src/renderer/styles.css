@@ -18,7 +18,26 @@
 
   --tfn-font-size: 16px;
   --tfn-line-height: 1.75;
-  --tfn-content-width: 820px;
+
+  /*
+   * 正文左右留白。
+   *
+   * 16 CSS px ≈ 0.42 cm（96dpi 下 1cm = 37.8px），
+   * 满足「左右留白不超过约 0.5cm」的要求。
+   * 正文不再设固定宽度 / 最大宽度，宽度全部给内容。
+   */
+  --tfn-gutter: 16px;
+
+  /*
+   * 自绘标题栏高度。
+   *
+   * 必须和主进程的 TITLEBAR_HEIGHT（36）一致：
+   * 系统把最小化/最大化/关闭画在这条带子上，高度对不上就会压到标签栏。
+   */
+  --tfn-titlebar-h: 36px;
+
+  /* 右上角系统窗口控制按钮的占位宽度（三个按钮约 140px）。 */
+  --tfn-caption-w: 140px;
 
   /*
    * 工具栏行高。
@@ -83,47 +102,132 @@ body {
 }
 
 /*
- * 工具栏：单行、菜单条高度。
+ * 标题栏：应用图标 + 标签页 + （系统画的）窗口控制按钮，合并成一行。
  *
- * 之前这里是 flex-wrap: wrap + 大按钮，行高会被撑成两三行，
- * 整个上半屏都是按钮。现在固定一行、按钮压到菜单项的尺寸，
- * 宽度不够时横向滚动，不再换行。
+ * 原生标题栏已经隐藏（titleBarStyle: 'hidden'），
+ * 整条带子就是窗口拖动区 —— 没有它就没法拖动窗口。
+ * 标签页、按钮标成 no-drag，命中测试和拖动手势互不干扰。
  */
-.tfn-toolbar {
+.tfn-titlebar {
   display: flex;
-  align-items: center;
-  gap: 2px;
-  height: var(--tfn-menubar-h);
-  padding: 0 8px;
+  align-items: stretch;
+  flex: none;
+  height: var(--tfn-titlebar-h);
+  padding-left: 8px;
+  /* 右上角是系统画的最小化/最大化/关闭，给它们留出位置 */
+  padding-right: var(--tfn-caption-w);
   border-bottom: 1px solid var(--tfn-border);
   background: var(--tfn-bg-soft);
+  -webkit-app-region: drag;
+}
+
+.tfn-titlebar__icon {
+  display: flex;
+  align-items: center;
   flex: none;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  padding-right: 2px;
 }
 
-.tfn-toolbar::-webkit-scrollbar {
-  height: 0;
+.tfn-titlebar__icon svg {
+  display: block;
 }
 
-.tfn-toolbar__sep {
-  width: 1px;
-  height: 12px;
-  margin: 0 4px;
-  background: var(--tfn-border);
+/* ---------- 自绘菜单栏 ---------- */
+
+/*
+ * 自绘标题栏之后 Windows 上没有系统菜单栏了，菜单只能自己画。
+ *
+ * 这一行的高度和原生菜单栏一致（--tfn-menubar-h），
+ * 视觉上就是普通菜单条，不额外占纵向空间。
+ */
+.tfn-menubar {
+  display: flex;
+  align-items: center;
   flex: none;
-}
-
-.tfn-toolbar__title {
-  flex: 1;
-  min-width: 0;
+  height: var(--tfn-menubar-h);
+  padding: 0 4px;
+  border-bottom: 1px solid var(--tfn-border);
+  background: var(--tfn-bg-soft);
   font-size: 12px;
+}
+
+.tfn-menubar__group {
+  position: relative;
+}
+
+.tfn-menubar__item {
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  height: 20px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tfn-fg);
+  cursor: pointer;
+}
+
+.tfn-menubar__item:hover,
+.tfn-menubar__item.is-open {
+  background: var(--tfn-accent-soft);
+}
+
+/* 下拉菜单 */
+.tfn-menu {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 30;
+  min-width: 210px;
+  padding: 4px;
+  border: 1px solid var(--tfn-border);
+  border-radius: 8px;
+  background: var(--tfn-bg);
+  box-shadow: 0 8px 26px rgb(0 0 0 / 18%);
+}
+
+.tfn-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tfn-fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tfn-menu__item:hover {
+  background: var(--tfn-accent-soft);
+}
+
+.tfn-menu__check {
+  width: 14px;
+  flex: none;
+  color: var(--tfn-accent);
+}
+
+.tfn-menu__label {
+  flex: 1;
+}
+
+.tfn-menu__accel {
+  flex: none;
+  padding-left: 16px;
   color: var(--tfn-fg-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 11px;
+}
+
+.tfn-menu__sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--tfn-border);
 }
 
 .tfn-btn {
@@ -147,11 +251,6 @@ body {
 
 .tfn-btn:active {
   transform: translateY(0.5px);
-}
-
-.tfn-btn--primary {
-  border-color: var(--tfn-border);
-  background: var(--tfn-bg);
 }
 
 .tfn-btn:disabled {
@@ -193,6 +292,14 @@ body {
   position: relative;
   overflow: hidden;
   cursor: text;
+  /*
+   * 容器查询的锚点：可用编辑宽度。
+   *
+   * 用容器查询而不是媒体查询 —— 正文实际能有多宽，
+   * 还取决于大纲面板开没开，窗口宽不等于正文宽。
+   */
+  container-type: inline-size;
+  container-name: tfn-editor;
 }
 
 .tfn-editor-pane {
@@ -206,17 +313,16 @@ body {
   display: none;
 }
 
-/* ---------- 标签栏 ---------- */
+/* ---------- 标签栏（标题栏的一部分） ---------- */
 
 .tfn-tabbar {
   display: flex;
   align-items: stretch;
   gap: 2px;
-  flex: none;
-  height: 28px;
-  padding: 0 6px;
-  border-bottom: 1px solid var(--tfn-border);
-  background: var(--tfn-bg-soft);
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -230,7 +336,9 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: none;
+  /* 标签多的时候按比例收缩，标题省略；再加横向滚动兜底 */
+  flex: 0 1 auto;
+  min-width: 64px;
   max-width: 220px;
   padding: 0 6px 0 10px;
   border-right: 1px solid var(--tfn-border);
@@ -238,6 +346,7 @@ body {
   color: var(--tfn-fg-muted);
   cursor: pointer;
   user-select: none;
+  -webkit-app-region: no-drag;
 }
 
 .tfn-tab:hover {
@@ -278,6 +387,11 @@ body {
 
 .tfn-tab__close:hover {
   background: var(--tfn-border);
+}
+
+.tfn-tab__close,
+.tfn-tab__new {
+  -webkit-app-region: no-drag;
 }
 
 .tfn-tab__new {
@@ -332,18 +446,28 @@ body {
 
 /* ---------- 大纲 ---------- */
 
+/*
+ * 大纲开关：现在放在标题栏里（App.tsx），不占正文的横向空间。
+ *
+ * 之前它是正文左侧的一条固定竖条，30px 宽 + 10px 外边距，
+ * 正文左边因此固定空出 40px —— 最大化时左侧留白 56px，
+ * 超出了「正文左右留白不超过 0.5cm」的要求。
+ */
 .tfn-outline-toggle {
   flex: none;
-  align-self: flex-start;
-  margin: 8px 4px 0 6px;
-  width: 30px;
-  height: 30px;
+  align-self: center;
+  margin: 0 4px 0 0;
+  width: 26px;
+  height: 26px;
   border: 1px solid var(--tfn-border);
   border-radius: 6px;
-  background: var(--tfn-bg-soft);
+  background: transparent;
   color: var(--tfn-fg-muted);
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1;
+  /* 标题栏整条是窗口拖动区，按钮必须自己退出拖动 */
+  -webkit-app-region: no-drag;
 }
 
 .tfn-outline-toggle:hover {
@@ -503,10 +627,19 @@ body {
   min-height: 100%;
 }
 
+/*
+ * 正文区域：宽度全部给正文。
+ *
+ * 之前是 max-width: 820px + margin: 0 auto —— 窗口一最大化，
+ * 两侧就各空出几百像素，纯属浪费屏幕。
+ * 现在正文占满可用宽度，只留 16px 左右留白（约 0.42cm），
+ * 文字按有效宽度自然换行，不插入任何硬换行符。
+ */
 .tfn-editor {
-  max-width: var(--tfn-content-width);
-  margin: 0 auto;
-  padding: 40px 32px 45vh;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 40px var(--tfn-gutter) 45vh;
 }
 
 /* Milkdown 自带的 nord 主题覆盖 —— 统一走本项目的 CSS 变量 */
@@ -526,14 +659,21 @@ body {
 
 /* 任务列表的样式在 shared/theme-css.ts（编辑器与导出共用） */
 
-/* 表格：让单元格内容尽量不换行，走紧凑表格风格 */
-.tfn-editor .ProseMirror table {
-  width: auto;
-}
-
 .tfn-editor .ProseMirror td,
 .tfn-editor .ProseMirror th {
   vertical-align: top;
+}
+
+/*
+ * 可用编辑宽度很小时（窗口窄，或者大纲面板占了不少地方），
+ * 留白再收一点，让正文尽量还有地方。
+ */
+@container tfn-editor (max-width: 520px) {
+  .tfn-editor,
+  .tfn-source {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 }
 
 /* 源码模式 */
@@ -543,7 +683,7 @@ body {
   border: none;
   outline: none;
   resize: none;
-  padding: 32px max(32px, calc((100% - var(--tfn-content-width)) / 2)) 45vh;
+  padding: 32px var(--tfn-gutter) 45vh;
   font-family: var(--tfn-font-mono);
   font-size: 14px;
   line-height: 1.75;
@@ -567,6 +707,28 @@ body {
 
 .tfn-statusbar__spacer {
   flex: 1;
+}
+
+/* 模式指示：点一下在源码 / 所见即所得之间切换（和「编辑」菜单同一套动作） */
+.tfn-statusbar__mode {
+  font: inherit;
+  font-size: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tfn-statusbar__mode:hover {
+  color: var(--tfn-accent);
+}
+
+/* 状态栏里的主题下拉：比工具栏那颗更紧凑 */
+.tfn-select--mini {
+  height: 18px;
+  font-size: 11px;
+  padding: 0 2px;
 }
 
 /* 错误提示条 */

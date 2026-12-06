@@ -70,14 +70,14 @@ await new Promise((r) => setTimeout(r, 3000))
 const probe = await evaluate(`(() => {
   const pm = document.querySelector('.ProseMirror')
   const app = document.querySelector('.tfn-app')
-  const toolbar = document.querySelector('.tfn-toolbar')
+  const titlebar = document.querySelector('.tfn-titlebar')
   const status = document.querySelector('.tfn-statusbar')
   const doc = document.querySelector('.tfn-doc')
   const hljsSpans = pm ? pm.querySelectorAll('span[class^="hljs-"]') : []
   const hljsClasses = [...new Set([...hljsSpans].map(s => s.className))].slice(0, 12)
   return {
     hasApp: !!app,
-    hasToolbar: !!toolbar,
+    hasTitlebar: !!titlebar,
     hasStatusbar: !!status,
     hasProseMirror: !!pm,
     hasDocWrapper: !!doc,
@@ -85,16 +85,16 @@ const probe = await evaluate(`(() => {
     hasContentStyle: !!document.getElementById('tfn-content-style'),
     headings: pm ? [...pm.querySelectorAll('h1,h2,h3')].map(h => h.tagName + ':' + h.innerText).slice(0,8) : [],
     listItems: pm ? pm.querySelectorAll('li').length : 0,
-    taskCheckboxes: pm ? pm.querySelectorAll('input[type=checkbox]').length : 0,
+    taskCheckboxes: pm ? pm.querySelectorAll('[role="checkbox"]').length : 0,
     codeBlocks: pm ? pm.querySelectorAll('pre').length : 0,
     codeLang: pm ? (pm.querySelector('pre')?.getAttribute('data-language') ?? null) : null,
     hljsTokenCount: hljsSpans.length,
     hljsClasses,
     tables: pm ? pm.querySelectorAll('table').length : 0,
     tableCells: pm ? pm.querySelectorAll('th,td').length : 0,
-    toolbarButtons: toolbar ? [...toolbar.querySelectorAll('button')].map(b => b.textContent.trim()) : [],
-    themeSelect: toolbar?.querySelector('select')?.value ?? null,
-    themeOptions: toolbar?.querySelector('select') ? [...toolbar.querySelector('select').options].map(o=>o.value) : [],
+    menuItems: [...document.querySelectorAll('.tfn-menubar__item')].map(b => b.textContent.trim()),
+    themeSelect: status?.querySelector('select')?.value ?? null,
+    themeOptions: status?.querySelector('select') ? [...status.querySelector('select').options].map(o=>o.value) : [],
     statusText: status ? status.innerText.replace(/\\n/g, ' | ') : null,
     title: document.title,
   }
@@ -105,8 +105,6 @@ console.log(JSON.stringify(probe, null, 2))
 
 // 打开大纲侧栏
 const outlineProbe = await evaluate(`(() => {
-  const btn = [...document.querySelectorAll('.tfn-toolbar button')].find(b => b.textContent.trim() === '查找')
-  void btn
   return { hasToggle: !!document.querySelector('.tfn-outline-toggle') }
 })()`)
 console.log('\n=== 大纲入口 ===')
@@ -114,8 +112,8 @@ console.log(JSON.stringify(outlineProbe))
 
 // 点击「查找」按钮，验证查找栏
 await evaluate(`(() => {
-  const btn = [...document.querySelectorAll('.tfn-toolbar button')].find(b => b.textContent.trim() === '查找')
-  if (btn) btn.click()
+  // 「查找」按钮随重复工具栏一起删掉了，入口是「编辑」菜单的 Ctrl+F
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true }))
   return true
 })()`)
 await new Promise((r) => setTimeout(r, 600))
@@ -128,7 +126,7 @@ console.log(JSON.stringify(findProbe))
 
 // 切换主题，验证 CSS 变量跟着变
 const themeProbe = await evaluate(`(() => {
-  const sel = document.querySelector('.tfn-toolbar select')
+  const sel = document.querySelector('.tfn-statusbar select')
   const before = getComputedStyle(document.documentElement).getPropertyValue('--tfn-bg').trim()
   sel.value = 'github-dark'
   sel.dispatchEvent(new Event('change', { bubbles: true }))
