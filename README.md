@@ -4,7 +4,7 @@
 
 > **所见即所得的 Markdown 桌面编辑器** —— 本地、开箱即用。
 
-[![version](https://img.shields.io/badge/version-v0.3.0-2ea44f?style=flat-square)](https://github.com/fei33fei/Trifluisnote/releases)
+[![version](https://img.shields.io/badge/version-v1.0.0-2ea44f?style=flat-square)](https://github.com/fei33fei/Trifluisnote/releases)
 [![license](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](./LICENSE)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4?style=flat-square)
 ![electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square)
@@ -13,18 +13,17 @@
 输入 Markdown 的同时看到渲染结果，源码模式与所见即所得共用同一份文档模型。
 **纯本地运行：文件不出本机，不联网，不订阅。**
 
-> ### 🆕 v0.3.0 已发布
+> ### 🆕 v1.0.0 已发布
 >
-> 这一版把「界面」和「到底能不能正常打开 .md」两件事一次修到位：
-> **标签页并进标题栏**（应用图标、文件标签页、窗口按钮同一行，省掉一整行）、
-> **正文占满可用宽度**（左右各留 16px，不再是大片留白）、**菜单栏自绘**
-> （打开 / 保存 / 导出都收进「文件」菜单，不再重复摆一条功能栏），
-> 以及**`.md` 文件关联重做**：安装包按实际安装目录重写注册表、打开命令带引号，
-> 装到带空格的目录也能双击打开。
+> 这一版加了两件事：
+> **全新图标**（程序图标和 `.md` 文件图标统一换成新的标识）、
+> **软件内更新**（装好的程序启动时自动去 GitHub 查新版本，「帮助 → 检查更新…」可以手动查；
+> 有新版本就在软件里下载并安装，不用自己去网页上找安装包）。
 >
-> 👉 **[⬇ 点此下载 v0.3.0 便携版](https://github.com/fei33fei/Trifluisnote/releases/download/v0.3.0/Trifluisnote-0.3.0-x64-portable.exe)**
-> ｜ [⬇ 安装版](https://github.com/fei33fei/Trifluisnote/releases/download/v0.3.0/Trifluisnote-0.3.0-x64-setup.exe)
+> 👉 **[⬇ 点此下载 v1.0.0 安装版](https://github.com/fei33fei/Trifluisnote/releases/download/v1.0.0/Trifluisnote-1.0.0-x64-setup.exe)**
 > ｜ [全部版本](https://github.com/fei33fei/Trifluisnote/releases)
+>
+> 这一版只出安装版（便携版不能自动更新）；旧版本的便携版仍可在「全部版本」里下载。
 
 ## 目录
 
@@ -85,11 +84,11 @@ Trifluisnote 是为自己写的一个编辑器，目标很直接：
 
 | 版本 | 点击下载 | 说明 |
 |---|---|---|
-| 🟢 **便携版** | [⬇ Trifluisnote-0.3.0-x64-portable.exe](https://github.com/fei33fei/Trifluisnote/releases/download/v0.3.0/Trifluisnote-0.3.0-x64-portable.exe) | 免安装，双击即用，适合先试用 |
-| 🔵 **安装版** | [⬇ Trifluisnote-0.3.0-x64-setup.exe](https://github.com/fei33fei/Trifluisnote/releases/download/v0.3.0/Trifluisnote-0.3.0-x64-setup.exe) | NSIS 安装包，已注册 `.md` 文件关联 |
+| 🔵 **安装版 v1.0.0** | [⬇ Trifluisnote-1.0.0-x64-setup.exe](https://github.com/fei33fei/Trifluisnote/releases/download/v1.0.0/Trifluisnote-1.0.0-x64-setup.exe) | NSIS 安装包，已注册 `.md` 文件关联，支持软件内更新 |
+| 🟢 **便携版 v0.3.0** | [⬇ Trifluisnote-0.3.0-x64-portable.exe](https://github.com/fei33fei/Trifluisnote/releases/download/v0.3.0/Trifluisnote-0.3.0-x64-portable.exe) | 免安装，双击即用；不支持软件内更新 |
 
 也可以打开 [Releases 页面](https://github.com/fei33fei/Trifluisnote/releases) 自己挑版本 ——
-历史版本都留在那里，每个版本都有便携版和安装包。
+历史版本都留在那里（旧版本有便携版和安装包）。
 
 > 下载完成后 Windows SmartScreen 可能提示「已保护你的电脑」，点「更多信息」→「仍要运行」即可
 > （未做代码签名，这是开源小工具的常态）。

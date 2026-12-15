@@ -1,6 +1,6 @@
 {
   "name": "trifluisnote",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Trifluisnote — 一个所见即所得的 Markdown 桌面编辑器",
   "main": "./out/main/index.js",
   "author": "Fey",
@@ -30,6 +30,7 @@
     "@milkdown/preset-commonmark": "7.23.0",
     "@milkdown/react": "7.23.0",
     "@milkdown/theme-nord": "7.23.0",
+    "electron-updater": "^6.8.11",
     "highlight.js": "^11.11.1",
     "iconv-lite": "^0.6.3",
     "katex": "^0.19.1",

@@ -12,6 +12,12 @@ files:
 
 asar: true
 
+# 软件内「检查更新」读的就是这份配置（打包时写进 resources/app-update.yml）
+publish:
+  provider: github
+  owner: fei33fei
+  repo: Trifluisnote
+
 # 只保留中英文，减小安装包体积
 electronLanguages:
   - zh-CN

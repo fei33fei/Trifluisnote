@@ -1,6 +1,7 @@
 import { BrowserWindow, Menu, shell } from 'electron'
 import type { MenuItemConstructorOptions } from 'electron'
 import type { MenuSpec } from '../shared/types'
+import { checkForUpdates } from './updater'
 
 /** 主进程自己执行时用的快捷键（渲染层也要处理，两边保持一致）。 */
 export const MENU_SPEC: MenuSpec[] = [
@@ -64,7 +65,10 @@ export const MENU_SPEC: MenuSpec[] = [
   },
   {
     label: '帮助',
-    items: [{ id: 'help.about', label: '关于 Trifluisnote' }],
+    items: [
+      { id: 'help.about', label: '关于 Trifluisnote' },
+      { id: 'help.checkUpdate', label: '检查更新…' },
+    ],
   },
 ]
 
@@ -83,6 +87,12 @@ export function buildMenu(): Menu {
         return {
           label: item.label,
           click: () => void shell.openExternal('https://github.com/'),
+        }
+      }
+      if (item.id === 'help.checkUpdate') {
+        return {
+          label: item.label,
+          click: () => void checkForUpdates({ manual: true }),
         }
       }
       return {

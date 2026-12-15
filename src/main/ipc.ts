@@ -21,6 +21,7 @@ import {
   setAutoSave,
 } from './autosave'
 import { MENU_SPEC, setAutoSaveChecked } from './menu'
+import { checkForUpdates } from './updater'
 import { baseUrlFor, embedLocalImages, migrateImages, saveImage } from './images'
 import {
   createWindow,
@@ -272,6 +273,10 @@ export function registerIpc(): void {
       case 'help.about':
         // 原生菜单里这一项是直接开浏览器的；自绘菜单走命令通道，得在这里补上
         void shell.openExternal('https://github.com/')
+        return true
+      case 'help.checkUpdate':
+        // 自绘菜单走命令通道：更新逻辑在主进程，直接在这里执行
+        void checkForUpdates({ manual: true })
         return true
       default:
         break

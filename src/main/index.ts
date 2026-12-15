@@ -4,6 +4,7 @@ import { buildMenu } from './menu'
 import { createWindow } from './windows'
 import { flushAll } from './autosave'
 import { initStartup } from './startup'
+import { checkForUpdates } from './updater'
 
 /**
  * 打开一批文件。
@@ -67,6 +68,10 @@ app.whenReady().then(() => {
   if (process.platform === 'darwin') Menu.setApplicationMenu(buildMenu())
 
   openPaths(filesFromArgv(process.argv))
+
+  // 启动后自动去 GitHub 查一次新版本：只有真查到新版本才出声，
+  // 没网 / 连不上都不打扰（见 updater.ts）。
+  void checkForUpdates({ manual: false })
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
